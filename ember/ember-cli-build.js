@@ -12,16 +12,7 @@ module.exports = function (defaults) {
   let environment = process.env.EMBER_ENV;
   let isProduction = environment === 'production';
 
-  let pluginsToBlacklist = [];
-  if (isProduction) {
-    pluginsToBlacklist.push('ember-freestyle', 'freestyle');
-  }
-
   let app = new EmberApp(defaults, {
-    addons: {
-      blacklist: pluginsToBlacklist,
-    },
-
     cssModules: {
       extension: 'module.scss',
       intermediateOutputPath: USE_EMBROIDER ? '_css-modules.scss' : 'app/styles/_css-modules.scss',
@@ -40,11 +31,16 @@ module.exports = function (defaults) {
     },
 
     sourcemaps: {
-      enabled: true,
+      enabled: !isProduction,
       extensions: ['css', 'js'],
     },
 
-    sassOptions: { implementation: require('node-sass') },
+    sassOptions: {
+      implementation: require('sass'),
+      // bootstrap-sass 3.4.3 (via ember-bootstrap) still mixes declarations after
+      // nested rules; silence that third-party noise until the Bootstrap 5 work
+      silenceDeprecations: ['mixed-decls'],
+    },
 
     svgJar: {
       sourceDirs: ['public/svg'],
@@ -57,10 +53,6 @@ module.exports = function (defaults) {
       bootstrapVersion: 3,
       importBootstrapFont: false,
       importBootstrapCSS: false,
-    },
-
-    freestyle: {
-      snippetSearchPaths: ['lib/freestyle/app'],
     },
   });
 

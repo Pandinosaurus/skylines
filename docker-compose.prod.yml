@@ -1,0 +1,259 @@
+# =============================================================================
+# Production Docker Compose for SkyLines
+# =============================================================================
+#
+# This file is intended for production deployments. It expects environment
+# variables (or a .env file) for secrets and configuration.
+#
+# Quick start:
+#   1. Copy .env.example to .env and fill in your secrets
+#   2. docker compose -f docker-compose.prod.yml up -d
+#
+# See docs/DEPLOY.docker.md for full deployment instructions.
+# =============================================================================
+
+volumes:
+  postgres_data:
+  files_data:
+  mapproxy_cache:
+  caddy_data:
+  caddy_config:
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-skylines}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db/${POSTGRES_DB:-skylines}
+  REDIS_URL: redis://redis:6379/0
+  SKYLINES_CONFIG: /home/skylines/code/config/docker.py
+  SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
+  PGHOST: db
+  PGUSER: ${POSTGRES_USER:-skylines}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+  SMTP_SERVER: ${SMTP_SERVER:-localhost}
+  EMAIL_FROM: ${EMAIL_FROM:-SkyLines <no-reply@skylines.aero>}
+  HOME: /tmp
+
+x-app: &app
+  image: ${SKYLINES_IMAGE:-ghcr.io/skylines-project/skylines:latest}
+  build:
+    context: .
+    dockerfile: Dockerfile
+  environment:
+    <<: *app-env
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=256m
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  db:
+    image: postgis/postgis:12-2.5
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-skylines}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-skylines}
+    healthcheck:
+      test: pg_isready -U ${POSTGRES_USER:-skylines} -d ${POSTGRES_DB:-skylines}
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: redis-cli ping
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: >
+      sh -c "set -e;
+        if python -c 'from skylines.app import create_app; from skylines.database import db; app = create_app(); app.app_context().push(); db.engine.execute(\"SELECT 1 FROM alembic_version LIMIT 1\")' 2>/dev/null; then
+          python manage.py migrate upgrade;
+        else
+          python manage.py db create;
+        fi;
+        python manage.py db grant_mapserver"
+    environment:
+      <<: *app-env
+      MAPSERVER_PGPASSWORD: ${MAPSERVER_PGPASSWORD:?MAPSERVER_PGPASSWORD is required}
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: >
+      gunicorn
+        --bind 0.0.0.0:5000
+        --workers ${GUNICORN_WORKERS:-4}
+        --timeout 120
+        --access-logfile -
+        --error-logfile -
+        wsgi_skylines:application
+    volumes:
+      - files_data:/home/skylines/code/htdocs/files
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-A", "healthcheck", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *app
+    command: python manage.py celery runworker
+    volumes:
+      - files_data:/home/skylines/code/htdocs/files
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  tracking:
+    <<: *app
+    command: python manage.py tracking runserver
+    ports:
+      - "${TRACKING_PORT:-5597}:5597/udp"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  tracking-cleanup:
+    <<: *app
+    command:
+      - sh
+      - -c
+      - "trap 'exit 0' TERM INT; while true; do python manage.py tracking delete-old || true; sleep 3600 & wait $$!; done"
+    environment:
+      <<: *app-env
+      TRACKING_RETENTION_HOURS: ${TRACKING_RETENTION_HOURS:-48}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  mapserver:
+    # camptocamp/mapserver:8.6 pinned by digest for reproducibility
+    image: camptocamp/mapserver@sha256:fccc9ff4d694cfe6891c9071a468cfe9e2c17223e98daf6b0c66a545c5803e9b
+    user: "33:33"
+    # The image sets APACHE_RUN_DIR=/tmp/apache2; recreate it when /tmp is a fresh tmpfs
+    command: sh -c "mkdir -p /tmp/apache2 && exec /usr/local/bin/start-server"
+    volumes:
+      - ./mapserver:/etc/mapserver:ro
+    environment:
+      # MapServer 8.x requires a config file
+      MAPSERVER_CONFIG_FILE: /etc/mapserver/mapserver.conf
+      # PostGIS connection (read-only mapserver role)
+      PGHOST: db
+      PGUSER: mapserver
+      PGPASSWORD: ${MAPSERVER_PGPASSWORD:?MAPSERVER_PGPASSWORD is required}
+      PGDATABASE: ${POSTGRES_DB:-skylines}
+    expose:
+      - "8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      # Apache writes PID, fcgid shm/sockets, and GDAL temp files to /tmp
+      - /tmp:rw,noexec,nosuid,size=64m,uid=33,gid=33
+      # mod_fcgid needs /var/lib/apache2/fcgid for socket directory
+      - /var/lib/apache2/fcgid:rw,noexec,nosuid,size=16m,uid=33,gid=33
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  mapproxy:
+    # ghcr.io/mapproxy/mapproxy/mapproxy:6.0.1-alpine-nginx pinned by digest
+    # (7.x/8.x bundle numpy built for x86-64-v2, which skylines-new's CPU lacks;
+    # 6.0.1 is the newest tag with baseline x86-64 numpy; its nginx listens on :80
+    # and the image runs as uid 100)
+    image: ghcr.io/mapproxy/mapproxy/mapproxy@sha256:aba87f3835b7d54dfcac99b16c2488a89aa6cbf16a9e206a47293892139c2244
+    volumes:
+      - ./mapproxy/mapproxy.yaml:/mapproxy/config/mapproxy.yaml:ro
+      - mapproxy_cache:/mapproxy/config/cache_data
+    expose:
+      - "80"
+    depends_on:
+      - mapserver
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      # uWSGI writes PID to /tmp
+      - /tmp:rw,noexec,nosuid,size=16m,uid=100,gid=101
+      # nginx needs writable cache, log, and pid directories
+      - /var/cache/nginx:rw,noexec,nosuid,size=64m,uid=100,gid=101
+      - /var/log/nginx:rw,noexec,nosuid,size=16m,uid=100,gid=101
+      - /run:rw,noexec,nosuid,size=1m,uid=100,gid=101
+      # nginx temp dirs compiled to the read-only /etc/nginx prefix
+      - /etc/nginx/fastcgi_temp:rw,noexec,nosuid,size=1m,uid=100,gid=101
+      - /etc/nginx/scgi_temp:rw,noexec,nosuid,size=1m,uid=100,gid=101
+    cap_drop:
+      - ALL
+    cap_add:
+      # nginx binds :80 as non-root
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./docker/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true

@@ -1,0 +1,64 @@
+# =============================================================================
+# Production Caddyfile for SkyLines
+# =============================================================================
+#
+# Modes controlled by SITE_ADDRESS:
+#
+# 1. External TLS / staging (default):
+#    SITE_ADDRESS=:80 — Caddy serves plain HTTP; an external proxy handles TLS.
+#
+# 2. Automatic Let's Encrypt TLS:
+#    SITE_ADDRESS=skylines.aero — Caddy obtains and renews certificates
+#    automatically. Add a www redirect block below if needed.
+#
+# Environment variables (set in .env or docker-compose):
+#   SITE_ADDRESS - Site address (default: :80 for external proxy mode)
+# =============================================================================
+
+# Main site block
+{$SITE_ADDRESS::80} {
+	log {
+		output stdout
+		format json
+		level INFO
+	}
+
+	# Security headers
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# MapProxy tile server (mapproxy nginx expects the /mapproxy prefix)
+	handle /mapproxy/* {
+		reverse_proxy mapproxy:80
+	}
+
+	# Static asset cache headers (fingerprinted assets)
+	@assets path /assets/*.css /assets/*.js
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	@fonts path /fonts/*
+	header @fonts Cache-Control "public, max-age=31536000"
+
+	# Health check endpoint for load balancers
+	handle /health {
+		respond "OK" 200
+	}
+
+	# Everything else goes to the Flask combined app
+	reverse_proxy api:5000 {
+		# Health checks to upstream
+		health_uri /
+		health_interval 30s
+		health_timeout 5s
+
+		# Headers for proper client IP forwarding
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

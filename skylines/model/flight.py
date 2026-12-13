@@ -59,7 +59,9 @@ class Flight(db.Model):
     )
     club = db.relationship("Club", backref="flights")
 
-    model_id = db.Column(Integer, db.ForeignKey("models.id", ondelete="SET NULL"))
+    model_id = db.Column(
+        Integer, db.ForeignKey("models.id", ondelete="SET NULL"), index=True
+    )
     model = db.relationship("AircraftModel")
     registration = db.Column(Unicode(32))
     competition_id = db.Column(Unicode(5))
@@ -76,12 +78,12 @@ class Flight(db.Model):
     landing_location_wkt = db.Column("landing_location", Geometry("POINT", srid=4326))
 
     takeoff_airport_id = db.Column(
-        Integer, db.ForeignKey("airports.id", ondelete="SET NULL")
+        Integer, db.ForeignKey("airports.id", ondelete="SET NULL"), index=True
     )
     takeoff_airport = db.relationship("Airport", foreign_keys=[takeoff_airport_id])
 
     landing_airport_id = db.Column(
-        Integer, db.ForeignKey("airports.id", ondelete="SET NULL")
+        Integer, db.ForeignKey("airports.id", ondelete="SET NULL"), index=True
     )
     landing_airport = db.relationship("Airport", foreign_keys=[landing_airport_id])
 
@@ -98,7 +100,10 @@ class Flight(db.Model):
     olc_plus_score = db.Column(Float)
 
     igc_file_id = db.Column(
-        Integer, db.ForeignKey("igc_files.id", ondelete="CASCADE"), nullable=False
+        Integer,
+        db.ForeignKey("igc_files.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     igc_file = db.relationship("IGCFile", backref="flights", innerjoin=True)
 
@@ -275,10 +280,6 @@ class Flight(db.Model):
     @property
     def speed(self):
         return self.get_contest_speed("olc_plus", "classic")
-
-    @property
-    def has_phases(self):
-        return bool(self._phases)
 
     @property
     def phases(self):
@@ -521,10 +522,10 @@ class FlightPathChunks(db.Model):
         if len(path_detailed) < 2:
             return False
 
-        # Number of points in each chunck.
+        # Number of points in each chunk.
         num_points = 100
 
-        # Interval of the current chunck: [i, j] (-> path_detailed[i:j + 1])
+        # Interval of the current chunk: [i, j] (-> path_detailed[i:j + 1])
         i = 0
         j = min(num_points - 1, len(path_detailed) - 1)
 

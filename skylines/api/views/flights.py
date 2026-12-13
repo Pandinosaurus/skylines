@@ -15,6 +15,7 @@ from skylines.database import db
 from skylines.api.cache import cache
 from skylines.api.oauth import oauth
 from skylines.lib import files
+from skylines.lib.files import InvalidPathError
 from skylines.lib.types import is_string
 from skylines.lib.table_tools import Pager, Sorter
 from skylines.lib.dbutil import get_requested_record
@@ -261,7 +262,7 @@ def airport(id):
 @flights_blueprint.route("/flights/unassigned")
 @oauth.required()
 def unassigned():
-    f = and_(Flight.pilot_id is None, IGCFile.owner_id == request.user_id)
+    f = and_(Flight.pilot_id.is_(None), IGCFile.owner_id == request.user_id)
 
     return _create_list(
         filter=f, default_sorting_column="date", default_sorting_order="desc"
@@ -292,7 +293,7 @@ def _reanalyse_if_needed(flight):
             tasks.analyse_flight.delay(flight.id)
         except ConnectionError:
             current_app.logger.info("Cannot connect to Redis server")
-            # analyse syncronously...
+            # analyse synchronously...
             analyse_flight(flight)
             db.session.commit()
 
@@ -322,15 +323,24 @@ def _get_flight_path(flight, threshold=0.001, max_points=3000):
         ]
     )
 
-    xcsoar_flight = xcsoar.Flight(files.filename_to_path(flight.igc_file.filename))
+    try:
+        path = files.safe_filename_to_path(flight.igc_file.filename)
+    except InvalidPathError:
+        return None
+
+    xcsoar_flight = xcsoar.Flight(path)
 
     if flight.qnh:
         xcsoar_flight.setQNH(flight.qnh)
 
+    fixes = xcsoar_flight.path()
+    if len(fixes) < 2:
+        return None
+
     begin = flight.takeoff_time - timedelta(seconds=2 * 60)
     end = flight.landing_time + timedelta(seconds=2 * 60)
 
-    if begin > end:
+    if begin > end or sum(1 for f in fixes if begin <= f[0] < end) < 2:
         begin = datetime.min
         end = datetime.max
 
@@ -680,13 +690,15 @@ def near(flight_id):
 
     def add_flight_path(flight):
         trace = _get_flight_path(flight, threshold=0.0001, max_points=10000)
+        if trace is None:
+            return None
         trace["additional"] = dict(
             registration=flight.registration, competition_id=flight.competition_id
         )
 
         return trace
 
-    return jsonify(flights=list(map(add_flight_path, flights)))
+    return jsonify(flights=[t for t in map(add_flight_path, flights) if t is not None])
 
 
 @flights_blueprint.route("/flights/<flight_id>", methods=["POST"], strict_slashes=False)

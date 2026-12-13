@@ -4,6 +4,7 @@ from bisect import bisect_left
 import xcsoar
 from flask import current_app
 from skylines.lib import files
+from skylines.lib.files import InvalidPathError
 from skylines.lib.util import pressure_alt_to_qnh_alt
 from skylines.lib.datetime import from_seconds_of_day
 from skylines.lib.xcsoar_.flightpath import flight_path, cumulative_distance
@@ -60,7 +61,16 @@ def read_time_of_day(turnpoint, flight):
     if "time" not in turnpoint:
         return None
 
-    return from_seconds_of_day(flight.takeoff_time.date(), int(turnpoint["time"]))
+    # Anchor to IGC file's UTC date when available; fallback to takeoff date.
+    # This handles flights where logging started before midnight (Day 1) but
+    # takeoff occurred after midnight (Day 2) -- without this, turnpoint times
+    # >= 86400 would shift an extra day.
+    if flight.igc_file is not None and flight.igc_file.date_utc is not None:
+        base_date = flight.igc_file.date_utc
+    else:
+        base_date = flight.takeoff_time.date()
+
+    return from_seconds_of_day(base_date, int(turnpoint["time"]))
 
 
 def delete_trace(contest_name, trace_name, flight):
@@ -470,7 +480,10 @@ def run_analyse_flight(flight, full=None, triangle=None, sprint=None, fp=None):
     limits = get_limits()
 
     if not fp:
-        filename = files.filename_to_path(flight.igc_file.filename)
+        try:
+            filename = files.safe_filename_to_path(flight.igc_file.filename)
+        except InvalidPathError:
+            return None, None
         fp = flight_path(filename, add_elevation=True, max_points=None)
 
     if len(fp) < 2:
@@ -540,7 +553,11 @@ def run_analyse_flight(flight, full=None, triangle=None, sprint=None, fp=None):
 
 
 def analyse_flight(flight, full=512, triangle=1024, sprint=64, fp=None):
-    path = files.filename_to_path(flight.igc_file.filename)
+    try:
+        path = files.safe_filename_to_path(flight.igc_file.filename)
+    except InvalidPathError as e:
+        current_app.logger.warning("IGC file not accessible: %s", e)
+        return False
     current_app.logger.info("Analyzing " + path)
 
     root, fp = run_analyse_flight(

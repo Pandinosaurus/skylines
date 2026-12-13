@@ -1,58 +1,162 @@
-version: '3.9'
-
 volumes:
   postgres_data:
+  files_data:
+  mapproxy_cache:
 
-x-api: &api
+x-app-env: &app-env
+  DATABASE_URL: postgresql://postgres:postgres@db/skylines
+  REDIS_URL: redis://redis:6379/0
+  SKYLINES_CONFIG: /home/skylines/code/config/docker.py
+  SECRET_KEY: dev-only-not-for-production
+  PGHOST: db
+  PGUSER: postgres
+  PGPASSWORD: postgres
+
+x-app: &app
   build: .
   environment:
+    <<: *app-env
     C_FORCE_ROOT: "1"
-    PGHOST: db
-    PGUSER: postgres
-    PGPASSWORD: postgres
-    REDIS_URL: redis://redis:6379/0
-  volumes:
-    - .:/home/skylines/code/
   depends_on:
-    - db
-    - redis
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
   restart: on-failure
-
 
 services:
   db:
-    image: postgis/postgis:10-2.5
+    image: postgis/postgis:12-2.5
     volumes:
       - ./docker/docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d
       - postgres_data:/var/lib/postgresql/data
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-    ports:
-      - 5432:5432
     healthcheck:
       test: pg_isready -U postgres
       interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
-    image: redis
-    ports:
-      - 6379:6379
+    image: redis:8-alpine
     healthcheck:
       test: redis-cli ping
       interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    <<: *app
+    command: >
+      sh -c "(python manage.py migrate upgrade 2>/dev/null || python manage.py db create) && python manage.py db grant_mapserver"
+    environment:
+      <<: *app-env
+      MAPSERVER_PGPASSWORD: mapserver_readonly
+    restart: "no"
 
   api:
-    <<: *api
+    <<: *app
     ports:
-      - 5000:5000
+      - "5000:5000"
+    volumes:
+      - files_data:/home/skylines/code/htdocs/files
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-A", "healthcheck", "http://localhost:5000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   worker:
-    <<: *api
-    command: pipenv run ./manage.py celery runworker
+    <<: *app
+    command: python manage.py celery runworker
+    volumes:
+      - files_data:/home/skylines/code/htdocs/files
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   tracking:
-    <<: *api
-    command: pipenv run ./manage.py tracking runserver
+    <<: *app
+    command: python manage.py tracking runserver
     ports:
-      - 5597:5597/udp
+      - "5597:5597/udp"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  tracking-cleanup:
+    <<: *app
+    command:
+      - sh
+      - -c
+      - "trap 'exit 0' TERM INT; while true; do python manage.py tracking delete-old || true; sleep 3600 & wait $$!; done"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  mapserver:
+    # camptocamp/mapserver:8.6 pinned by digest for reproducibility
+    image: camptocamp/mapserver@sha256:fccc9ff4d694cfe6891c9071a468cfe9e2c17223e98daf6b0c66a545c5803e9b
+    user: "33:33"
+    # The image sets APACHE_RUN_DIR=/tmp/apache2; recreate it when /tmp is a fresh tmpfs
+    command: sh -c "mkdir -p /tmp/apache2 && exec /usr/local/bin/start-server"
+    volumes:
+      - ./mapserver:/etc/mapserver:ro
+    environment:
+      # MapServer 8.x requires a config file
+      MAPSERVER_CONFIG_FILE: /etc/mapserver/mapserver.conf
+      # PostGIS connection (read-only mapserver role)
+      PGHOST: db
+      PGUSER: mapserver
+      PGPASSWORD: mapserver_readonly
+      PGDATABASE: skylines
+    expose:
+      - "8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  mapproxy:
+    # ghcr.io/mapproxy/mapproxy/mapproxy:6.0.1-alpine-nginx pinned by digest
+    # (7.x/8.x bundle numpy built for x86-64-v2, which skylines-new's CPU lacks;
+    # 6.0.1 is the newest tag with baseline x86-64 numpy; its nginx listens on :80)
+    image: ghcr.io/mapproxy/mapproxy/mapproxy@sha256:aba87f3835b7d54dfcac99b16c2488a89aa6cbf16a9e206a47293892139c2244
+    volumes:
+      - ./mapproxy/mapproxy.yaml:/mapproxy/config/mapproxy.yaml:ro
+      - mapproxy_cache:/mapproxy/config/cache_data
+    expose:
+      - "80"
+    depends_on:
+      - mapserver
+    restart: on-failure
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      api:
+        condition: service_healthy

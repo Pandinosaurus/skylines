@@ -10,12 +10,13 @@ export default class extends Component {
     source: new XYZSource({
       attributions:
         'Mountain Wave Data &copy; ' +
-        '<a href="http://www.mountain-wave-project.com/">' +
+        '<a href="https://www.mountain-wave-project.com/">' +
         'Mountain Wave Project' +
         '</a>.',
       crossOrigin: 'anonymous',
       url: `${config.SKYLINES_TILE_BASEURL || ''}/tiles/1.0.0/mwp/EPSG3857/{z}/{x}/{y}.png`,
     }),
+    visible: false,
     zIndex: 11,
   });
 

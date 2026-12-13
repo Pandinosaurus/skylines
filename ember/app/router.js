@@ -76,12 +76,11 @@ Router.map(function () {
   this.route('about', function () {
     this.route('imprint');
     this.route('license');
+    this.route('changelog');
     this.route('team');
   });
 
   this.route('login');
-
-  this.route('freestyle');
 
   this.route('page-not-found', { path: '/*wildcard' });
 });

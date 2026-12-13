@@ -3,8 +3,6 @@ import { observer } from '@ember/object';
 import { once, next } from '@ember/runloop';
 import { inject as service } from '@ember/service';
 
-import config from '../config/environment';
-
 export default Component.extend({
   tagName: '',
 
@@ -13,9 +11,6 @@ export default Component.extend({
   mapSettingsObserver: observer('mapSettings.baseLayer', 'mapSettings.overlayLayers.[]', function () {
     once(this, 'updateLayerVisibilities');
   }),
-
-  mapBoxUrl: config.MAPBOX_TILE_URL,
-  bingApiKey: config.BING_API_KEY,
 
   init() {
     this._super(...arguments);
@@ -39,7 +34,7 @@ export default Component.extend({
     });
 
     if (!baseLayers.find(layer => layer.get('name') === baseLayerNames)) {
-      baseLayers.find(layer => layer.get('name') === 'OpenStreetMap').setVisible(true);
+      baseLayers.find(layer => layer.get('name') === 'OpenTopoMap').setVisible(true);
     }
 
     let overlayLayers = layers.filter(layer => !layer.get('base_layer'));

@@ -65,7 +65,7 @@ editing: Editing...
 email-address: Email address
 email-exists-already: This email address exists already.
 email-unknown: This email address is unknown.
-error-text: It looks like there was error while loading this page. The error was automatically reported back to the developers. Please try again later!
+error-text: It looks like there was an error while loading this page. Please try again later!
 fai-triangle-distance: FAI Triangle Distance
 failed-to-parse-file: Failed to parse file
 file-upload-field: File upload field
@@ -102,6 +102,9 @@ latest: Latest
 n-avg-distance-per-flight: avg. {distance} per flight
 leg-statistics: Leg Statistics
 license: License
+changelog: Changelog
+whats-new: What's New
+full-changelog: Full changelog
 live-tracking: Live Tracking
 live-tracking-nav-bar-link: Live
 live-tracking-of-PILOT: Live Tracking of {pilot}
@@ -227,12 +230,12 @@ about:
   flights: <a href="{uploadURL}">Upload</a> your IGC files and share them with your friends. We won't change your files or restrict you from downloading them again!
   tracking: Use your mobile phone to send position updates to SkyLines. Find out how it works <a href="{url}">here</a>.
   analysis: Use our analysis tools to have a closer look at your flights and how you might be able to improve them in the future.
-  task-planning: Use your browser to plan your tasks before the flight and upload them quickly to your flight computer. Integration of {prosoar} is planned.
+  task-planning: Use your browser to plan your tasks before the flight and upload them quickly to your flight computer.
   competitions: Create competitions to offer your spectators an even better live tracking experience by following all the participants on the same map.
   achievements: Challenge yourself by trying to complete all the achievements that SkyLines offers. Fly large triangles, long final glides or just do your first outlanding.
   notifications: Skylines also has some social network aspects. You can comment on flights, follow your friends and get <a href="{url}">notifications</a> if they do anything interesting.
-  open-data: The SkyLines flight database is made available under the {license}. Skylines is using waypoint data from the {welt2000} project.
-  open-source: Skylines is a <a href="{teamURL}">community</a> project and entirely based on free software (<a href="{licenseURL}">License</a>). Visit {github} if you want to help!
+  open-data: The SkyLines flight database is made available under the {license}.
+  open-source: Skylines is a <a href="{communityURL}" target="_blank" rel="noopener">community</a> project and entirely based on free software (<a href="{licenseURL}">License</a>, <a href="{changelogURL}">Changelog</a>). Visit <a href="{githubURL}" target="_blank" rel="noopener">GitHub</a> if you want to help!
 search:
   search: Search
   search-for-TEXT: Search <small>for "{text}"</small>
@@ -261,15 +264,14 @@ tracking:
   what-is-it: What is it?
   description: 'SkyLines Live Tracking can be used to let others take part on your journeys while you''re flying. It uses a very light-weight protocol that only transmits the necessary data and due to that it can also work in areas/altitudes where the reception isn''t very good. To give you an example: A flight of 10 hours only uses about 340 KB of traffic when the positions are transmitted every 5 seconds!'
   clients: Clients
-  xcsoar-description: available starting with {release}
+  xcsoar-description: has built-in SkyLines tracking support since {release}
   instructions-below: Instructions below.
-  skylines-tracker-description: now available in the current version of SkyLines Tracker
   lt24-clients: LiveTrack24 clients
-  lt24-description: You can also use all available applications that use the {livetrack24} protocol for sending your locations to SkyLines. Just use your Live Tracking Key as username, choose any password you want and configure {skylines} as the server.
-  your-live-tracking-key-is-KEY: 'Your Live Tracking key is: {key}'
+  lt24-description: 'SkyLines supports the <a href="https://www.livetrack24.com/docs/api">legacy LiveTrack24 v1 protocol</a>. Use your Live Tracking Key as username, any password, and <code>skylines.aero</code> as server. Note: The v1 protocol transmits credentials in the URL, so use a unique password you do not reuse elsewhere.'
+  your-live-tracking-key-is-KEY: 'Your Live Tracking key is: <span class="label tracking-key">{key}</span>'
   settings: Live Tracking Settings
   login-required: You have to login to see you own personal Live Tracking key.
-  xcsoar-instructions: In XCSoar, open the <em>Setup System</em> dialog, click on <em>Setup</em> and then <em>Tracking</em>.  Turn SkyLines tracking on, and enter your Live Tracking key.
+  xcsoar-instructions: In XCSoar, go to <em>Config</em> → <em>System</em> → <em>Tracking</em>. Enable SkyLines tracking and enter your Live Tracking key.
 flight-phase:
   powered: Powered
   circlingLeft: Circling Left

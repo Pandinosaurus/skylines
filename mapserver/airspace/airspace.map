@@ -8,12 +8,14 @@ LAYER
   CONNECTIONTYPE POSTGIS
   CONNECTION "dbname=skylines"
   DATA "the_geom from airspace using unique id"
-  OPACITY 40
+  COMPOSITE
+    OPACITY 40
+  END
 
   PROJECTION
     "init=epsg:4326"
   END
-  
+
   METADATA
     WMS_NAME 'Airspace_W'
     WMS_GROUP 'Airspace'
@@ -44,7 +46,9 @@ LAYER
   CONNECTIONTYPE POSTGIS
   CONNECTION "dbname=skylines"
   DATA "the_geom from airspace using unique id"
-  OPACITY 40
+  COMPOSITE
+    OPACITY 40
+  END
 
   PROJECTION
     "init=epsg:4326"
@@ -132,12 +136,14 @@ LAYER
   CONNECTIONTYPE POSTGIS
   CONNECTION "dbname=skylines"
   DATA "the_geom from airspace using unique id"
-  OPACITY 40
+  COMPOSITE
+    OPACITY 40
+  END
 
   PROJECTION
     "init=epsg:4326"
   END
-  
+
   METADATA
     WMS_NAME 'Airspace_C_D_CTR'
     WMS_GROUP 'Airspace'
@@ -259,7 +265,9 @@ LAYER
   CONNECTIONTYPE POSTGIS
   CONNECTION "dbname=skylines"
   DATA "the_geom from airspace using unique id"
-  OPACITY 50
+  COMPOSITE
+    OPACITY 50
+  END
 
   PROJECTION
     "init=epsg:4326"
@@ -335,7 +343,9 @@ LAYER
   CONNECTIONTYPE POSTGIS
   CONNECTION "dbname=skylines"
   DATA "the_geom from airspace using unique id"
-  OPACITY 40
+  COMPOSITE
+    OPACITY 40
+  END
 
   PROJECTION
     "init=epsg:4326"

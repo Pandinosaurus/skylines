@@ -5,6 +5,7 @@ from geoalchemy2.shape import from_shape
 
 from skylines.database import db
 from skylines.lib import files
+from skylines.lib.files import InvalidPathError
 from skylines.lib.types import is_string
 from skylines.lib.compat import _xrange
 from skylines.model import Elevation, IGCFile, Location
@@ -55,14 +56,19 @@ def run_flight_path(path, max_points=None, qnh=None):
         flight.setQNH(qnh)
 
     if max_points:
-        flight.reduce(threshold=0, max_points=max_points)
+        fixes = flight.path()
+        if len(fixes) >= 2:
+            flight.reduce(threshold=0, max_points=max_points)
 
     return flight.path()
 
 
 def flight_path(igc_file, max_points=1000, add_elevation=False, qnh=None):
     if isinstance(igc_file, IGCFile):
-        path = files.filename_to_path(igc_file.filename)
+        try:
+            path = files.safe_filename_to_path(igc_file.filename)
+        except InvalidPathError:
+            return []
     elif is_string(igc_file):
         path = igc_file
     else:

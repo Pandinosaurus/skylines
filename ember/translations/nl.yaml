@@ -60,7 +60,7 @@ editing: Wijzigen...
 email-address: E-mailadres
 email-exists-already: Dit e-mailadres bestaat al.
 email-unknown: Dit e-mailadres is onbekend.
-error-text: Er is een fout opgetreden bij het laden van deze pagina. De fout wordt automatisch gerapporteerd aan de ontwikkelaars. Probeer aub later opnieuw!
+error-text: Er is een fout opgetreden bij het laden van deze pagina. Probeer aub later opnieuw!
 fai-triangle-distance: FAI Driehoek Afstand
 failed-to-parse-file: Gefaald om bestand te ontleden
 file-upload-field: Bestand upload veld
@@ -96,6 +96,9 @@ latest: Laatste
 n-avg-distance-per-flight: gem. {distance} per vlucht
 leg-statistics: Been Statistieken
 license: Licentie
+changelog: Wijzigingslog
+whats-new: Wat is er nieuw
+full-changelog: Volledig wijzigingslog
 live-tracking: Live Tracking
 live-tracking-nav-bar-link: Live
 live-tracking-of-PILOT: Live Tracking van {pilot}
@@ -220,12 +223,12 @@ about:
   flights: <a href="{uploadURL}">upload</a> je IGC bestanden en deel ze met je vrienden. We veranderen jouw bestanden niet, of belemmeren je niet ze opnieuw te downloaden!
   tracking: Gebruik je mobiele telefoon om positie updates te sturen naar Skylines.  Zie <a href="{url}"> hier </a> hoe het werkt
   analysis: 'Gebruik onze analyse tools om een beter inzicht te hebben in je vluchten en hoe je ze mogelijk kan verbeteren in de toekomst. '
-  task-planning: 'Gebruik je browser om je opdrachten te plannen voor de vlucht en upload ze vlug naar je vlucht computer. integratie van {prosoar} is gepland. '
+  task-planning: Gebruik je browser om je opdrachten te plannen voor de vlucht en upload ze vlug naar je vlucht computer.
   competitions: Creëer competities om je toeschouwers een betere live tracking ervaring te bezorgen, door alle deelnemers op eenzelfde kaart te volgen.
   achievements: Daag jezelf uit door alle prestaties die SkyLines biedt te volbrengen. Vlieg grote driehoeken, lange final glides of doe gewoon je eerste buitenlanding
   notifications: 'Skylines heeft ook wat sociale media aspecten. Je kunt commentaar geven op vluchten en vrienden volgen en <a href="{url}">notificaties</a> krijgen als ze iets interessant gepresteerd hebben. '
-  open-data: De SkyLines vluchten database is beschikbaar gemaakt onder een {license}. Skylines gebruikt hierbij keerpunt data van het {welt2000} project
-  open-source: Skylines is een <a href="{teamURL}">gemeenschappelijk</a> project en is geheel gebaseerd op gratis software (<a href="{licenseURL}">licentie</a>). Bezoek {github} als je wil helpen!
+  open-data: De SkyLines vluchten database is beschikbaar gemaakt onder een {license}.
+  open-source: Skylines is een <a href="{communityURL}" target="_blank" rel="noopener">gemeenschappelijk</a> project en is geheel gebaseerd op gratis software (<a href="{licenseURL}">licentie</a>, <a href="{changelogURL}">wijzigingslog</a>). Bezoek <a href="{githubURL}" target="_blank" rel="noopener">GitHub</a> als je wil helpen!
 search:
   search: Zoeken
   search-for-TEXT: zoeken <small>naar "{text}"</small>
@@ -254,15 +257,14 @@ tracking:
   what-is-it: Wat is er?
   description: 'SkyLines Live Tracking kan gebruikt worden om anderen te laten deelnemen aan je tochten terwijl je aan het vliegen bent. Het gebruikt een heel licht gewicht protocol dat alleen de nodige data verzend, waardoor het ook werkt in gebieden/hoogtes waar de ontvangst niet zo goed is. Een voorbeeld: een vlucht van 10 uur gebruikt 340kb aan data terwijl de positie elke 5 sec. verzonden wordt!'
   clients: Klanten
-  xcsoar-description: starten beschikbaar met {release}
+  xcsoar-description: heeft ingebouwde SkyLines tracking ondersteuning sinds {release}
   instructions-below: Instructies beneden
-  skylines-tracker-description: nu beschikbaar in de huidige versie van SkyLines Tracker
   lt24-clients: LiveTrack24 klanten
-  lt24-description: Je kan ook alle beschikbare applicaties gebruiken met het {livetrack24} protocol om je locatie te verzenden naar SkyLines. Gebruik je Live Tracking Key als gebruikersnaam, kies een wachtwoord en configureer {skylines} als server.
-  your-live-tracking-key-is-KEY: 'Je Live Tracking Key is: {key}'
+  lt24-description: 'SkyLines ondersteunt het oudere <a href="https://www.livetrack24.com/docs/api">LiveTrack24 v1 protocol</a>. Gebruik je Live Tracking Key als gebruikersnaam, een wachtwoord naar keuze en <code>skylines.aero</code> als server. Let op: Het v1 protocol stuurt inloggegevens in de URL, dus gebruik een uniek wachtwoord dat je nergens anders gebruikt.'
+  your-live-tracking-key-is-KEY: 'Je Live Tracking Key is: <span class="label tracking-key">{key}</span>'
   settings: Live Tracking instellingen
   login-required: Je moet inloggen om je persoonlijke Live Tracking Key te bekijken.
-  xcsoar-instructions: In XCSoar , open het <em>setup systeem</em> dialoog, click op <em>setup</em> en dan <em>tracking</em>. Zet SkyLines tracking op, en voer je Live Tracking key in.
+  xcsoar-instructions: In XCSoar, ga naar <em>Config</em> → <em>System</em> → <em>Tracking</em>. Schakel SkyLines tracking in en voer je Live Tracking key in.
 flight-phase:
   powered: Gemotoriseerd
   circlingLeft: Links Cirkelen

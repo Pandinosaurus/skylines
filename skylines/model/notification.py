@@ -20,14 +20,20 @@ class Notification(db.Model):
     # The event of this notification
 
     event_id = db.Column(
-        Integer, db.ForeignKey("events.id", ondelete="CASCADE"), nullable=False
+        Integer,
+        db.ForeignKey("events.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     event = db.relationship("Event", innerjoin=True)
 
     # The recipient of this notification
 
     recipient_id = db.Column(
-        Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     recipient = db.relationship("User", innerjoin=True)
 
@@ -51,14 +57,7 @@ class Notification(db.Model):
             .filter(Flight.is_rankable())
         )
 
-    @classmethod
-    def count_unread(cls, recipient):
-        return cls.query_unread(recipient).count()
-
     ##############################
-
-    def mark_read(self):
-        self.time_read = datetime.utcnow()
 
     @classmethod
     def mark_all_read(cls, recipient, filter_func=None):

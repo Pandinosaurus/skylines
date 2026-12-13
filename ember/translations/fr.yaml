@@ -60,7 +60,7 @@ editing: Édition…
 email-address: Adresse mél
 email-exists-already: Cette adresse mél existe déjà
 email-unknown: Cette adresse mél est inconnue.
-error-text: Il semble qu'une erreur s'est produite lors du chargement de cette page. Elle a été signalée automatiquement aux dévelopeurs. Ré-essayez plus tard S.V.P. !
+error-text: Il semble qu'une erreur s'est produite lors du chargement de cette page. Ré-essayez plus tard S.V.P. !
 fai-triangle-distance: Distance du triangle FAI
 failed-to-parse-file: L'analyse du fichier a échouée
 file-upload-field: Champ de chargement du fichier
@@ -96,6 +96,9 @@ latest: Dernier
 n-avg-distance-per-flight: '{distance} moy. par vol'
 leg-statistics: Branches
 license: Licence
+changelog: Journal des modifications
+whats-new: Nouveautés
+full-changelog: Journal complet
 live-tracking: Pistage en direct
 live-tracking-nav-bar-link: Direct
 live-tracking-of-PILOT: Pistage en direct de {pilot}
@@ -217,12 +220,12 @@ about:
   flights: <a href="{uploadURL}">Téléchargez</a> vos fichiers IGC et partagez les avec vos amis. Nous ne les changerons pas, ni ne vous empêcherons de les télécharger encore !
   tracking: Utilisez votre téléphone mobile pour mettre à jour votre position sur SkyLines. Regardez comment ça fonctionne <a href="{url}">ici</a>.
   analysis: Utilisez notre outil d'analyse pour regarder plus en détails vos vols, et voir comment pour pouvez les améliorer à l'avenir.
-  task-planning: Utilisez votre navigateur pour planifier vos tâches avant de voler et téléchargez les rapidement dans votre ordinateur de vol. L'intégration de {prosoar} est prévue.
+  task-planning: Utilisez votre navigateur pour planifier vos tâches avant de voler et téléchargez les rapidement dans votre ordinateur de vol.
   competitions: Créez des compétitions pour offrir à vos spectateurs une meilleures expérience en suivant en direct tous les participants sur la même carte.
   achievements: Lancez-vous des défis en décrochant tous les trophées que SkyLines vous propose. Réalisez les plus grand triangles, les vols les plus longs ou simplement vous poser pour la première fois en rase campagne.
   notifications: Skylines a aussi certaines caractéristiques de réseau social. Vous pouvez commenter les vols, suivre vos amis et être <a href="{url}">notifié</a> quand ils font des vols intéressants.
-  open-data: La base de données de vols SkyLines est publiée sous licence {license}. Skylines utilise des données (balises) issus du projet {welt2000}.
-  open-source: Skylines est un projet <a href="{teamURL}">commautaire</a> et il est basé complètement sur des logiciels libres (<a href="{licenseURL}">License</a>). Visitez {github} si vous voulez de l'aide !
+  open-data: La base de données de vols SkyLines est publiée sous licence {license}.
+  open-source: Skylines est un projet <a href="{communityURL}" target="_blank" rel="noopener">communautaire</a> et il est basé complètement sur des logiciels libres (<a href="{licenseURL}">License</a>, <a href="{changelogURL}">Journal des modifications</a>). Visitez <a href="{githubURL}" target="_blank" rel="noopener">GitHub</a> si vous voulez de l'aide !
 search:
   search: Recherchez
   search-for-TEXT: Recherche <small>pour "{text}"</small>
@@ -251,15 +254,14 @@ tracking:
   what-is-it: Qu'est-ce que c'est ?
   description: 'Le pistage en direct SkyLines  (Live Tracking) peut-être utilisé pour que d''autres partagent vos "voyages" lorsque vous êtes en vol. Un protocol "léger" est utilisé pour transmettre uniquement les données nécessaires. Grace à cela, il fonctionne dans des zones/altitudes où la réception est mauvaise. Par exemple : un vol de 10 heures utilise seulement 340 Ko de données quand les positions sont transmises toutes les 5 secondes !'
   clients: Clients
-  xcsoar-description: Disponible depuis la version {release}
+  xcsoar-description: prend en charge le pistage SkyLines intégré depuis {release}
   instructions-below: Instructions ci-dessous.
-  skylines-tracker-description: Maintenant disponible dans la version courante de SkyLines Tracker
   lt24-clients: Clients LiveTrack24
-  lt24-description: Vous pouvez utilisez toutes les applications utilisant le protocole {livetrack24} pour envoyer vos positions dans SkyLines. Utilisez seulement votre clé de pistage comme nom d'utilisateur, choisissez un mot de passe et utilisez {skylines} comme serveur.
-  your-live-tracking-key-is-KEY: 'Votre de clé de pistage est : {key}'
+  lt24-description: 'SkyLines prend en charge l''ancien <a href="https://www.livetrack24.com/docs/api">protocole LiveTrack24 v1</a>. Utilisez votre clé de pistage comme nom d''utilisateur, n''importe quel mot de passe et <code>skylines.aero</code> comme serveur. Note : Le protocole v1 transmet les identifiants dans l''URL, utilisez donc un mot de passe unique que vous ne réutilisez pas ailleurs.'
+  your-live-tracking-key-is-KEY: 'Votre clé de pistage est : <span class="label tracking-key">{key}</span>'
   settings: Réglage du pistage
-  login-required: Vous devez vous connecter pour  voir votre clé de pistage personnelle.
-  xcsoar-instructions: Dans XCSoar, ouvrez la boite de dialogue <em>Config système</em>, cliquez sur <em>Configuration</em> puis sur <em>Tracking</em>.  Activez SkyLines, puis saisissez votre clé de pistage.
+  login-required: Vous devez vous connecter pour voir votre clé de pistage personnelle.
+  xcsoar-instructions: Dans XCSoar, allez dans <em>Config</em> → <em>Système</em> → <em>Tracking</em>. Activez le pistage SkyLines et saisissez votre clé de pistage.
 flight-phase:
   powered: Propulsion
   circlingLeft: En spirale à gauche
